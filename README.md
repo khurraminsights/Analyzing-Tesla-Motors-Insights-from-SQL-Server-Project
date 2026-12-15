@@ -1,8 +1,17 @@
-# SQL Portfolio Project: Analyzing Operational Challenges at Tesla Motors
+# Tesla Motors · Sales, service and inventory
+
+This SQL Server exercise brings service and inventory data into a sales review. Check missing feedback separately from low ratings before interpreting the relationship between service and sales.
+
+[Portfolio](https://khurraminsights.github.io/Portfolio-/) · [Project index](https://github.com/khurraminsights/Portfolio-)
+
+## Project files
+
+- [TeslaMotors.sql](./TeslaMotors.sql)
+- [Tesla Project Portfolio.pdf](./Tesla%20Project%20Portfolio.pdf)
 
 <img width="753" height="423" alt="405613243-ba159cda-168d-47af-a3b7-bbb433ea7f35" src="https://github.com/user-attachments/assets/68a19038-452d-4a13-9a23-da76f8fd95bf" />
 
-# 📘 About the Project
+## 📘 About the Project
 
 In this **SQL-powered Business Intelligence project**, I explored **Tesla Motors’ key operational areas** using structured data from five critical domains:
 
@@ -129,7 +138,4 @@ By analyzing Tesla’s sales, inventory, customer sentiment, and service operati
 - End-to-end business analysis from raw data to insights  
 - Realistic, multi-domain use case  
 - Actionable recommendations for business improvement  
-- Suitable for roles in data analysis, business intelligence, and operations analytics  
-
-
-
+- Suitable for roles in data analysis, business intelligence, and operations analytics
