@@ -1,141 +1,90 @@
-# Tesla Motors · Sales, service and inventory
+# Tesla Motors | SQL Server Sales, Service & Inventory Analysis
 
-This SQL Server exercise brings service and inventory data into a sales review. Check missing feedback separately from low ratings before interpreting the relationship between service and sales.
+**Business question:** How can an analyst connect orders, product records, inventory, service requests and customer feedback while avoiding duplicated KPIs?
 
-[Portfolio](https://khurraminsights.github.io/Portfolio-/) · [Project index](https://github.com/khurraminsights/Portfolio-)
+This independent SQL Server portfolio exercise uses a small, fictional automotive seed dataset. The sample values are not Tesla's actual records, financial results or customer data. The focus is relational querying, descriptive analytics and validation of reporting logic.
+
+[View portfolio](https://khurraminsights.github.io/Portfolio-/) · [GitHub projects](https://github.com/khurraminsights)
 
 ## Project files
 
-- [TeslaMotors.sql](./TeslaMotors.sql)
-- [Tesla Project Portfolio.pdf](./Tesla%20Project%20Portfolio.pdf)
+- [TeslaMotors.sql](./TeslaMotors.sql) — original schema, sample inserts and exploratory T-SQL queries
+- [Tesla Project Portfolio.pdf](./Tesla%20Project%20Portfolio.pdf) — original project presentation
 
-<img width="753" height="423" alt="405613243-ba159cda-168d-47af-a3b7-bbb433ea7f35" src="https://github.com/user-attachments/assets/68a19038-452d-4a13-9a23-da76f8fd95bf" />
+<img width="753" height="423" alt="Automotive analytics project preview" src="https://github.com/user-attachments/assets/68a19038-452d-4a13-9a23-da76f8fd95bf" />
 
-## 📘 About the Project
+*The presentation is a historical portfolio artifact. The reconciled source checks and limitations below take precedence over unverified claims in earlier narrative materials.*
 
-In this **SQL-powered Business Intelligence project**, I explored **Tesla Motors’ key operational areas** using structured data from five critical domains:
+## Scope and methods
 
-- Sales  
-- Inventory  
-- Customer Feedback  
-- Service Records  
-- Vehicles  
+| Analytical area | Reporting logic |
+| --- | --- |
+| Sales | Group orders by vehicle/model and compare order value and order count separately |
+| Inventory | Compare available quantities by model and showroom |
+| Customer feedback | Inspect response counts, average recorded rating and comments; distinguish no feedback from a low rating |
+| Service | Summarize service request counts and costs by vehicle/model |
+| Promotions | Compare eligible order dates with promotion windows; check overlapping periods before interpreting totals |
 
-The objective was to convert raw relational data into **actionable business insights** that support Tesla's leadership in **data-driven strategic decisions**.
+**Tools and techniques:** SQL Server, T-SQL, primary and foreign keys, joins, grouping, conditional filtering, aggregate functions and date logic.
 
----
+## Reconciled seed-data checks
 
-## 👨‍💻 Skills Demonstrated
+The values below were recalculated from the INSERT statements in the provided SQL file; they are not results from a live Tesla database.
 
-- Relational database querying (SQL Server)  
-- Cross-domain operational analysis  
-- Trend and correlation identification  
-- Business insight generation and strategic thinking  
-- Dashboard storytelling using Power BI  
+| Source check | Result |
+| --- | --- |
+| Vehicle records | 15 |
+| Order records | 15 (one per VehicleID) |
+| Total seeded order value | 1,304,999.86 (sum of Order TotalAmount) |
+| Highest seeded order value | Roadster, 200,000.00 |
+| Inventory records | 15 |
+| Service records | 15 (one per VehicleID) |
+| Customer feedback records | 15 (one per VehicleID) |
+| Arithmetic mean of recorded ratings | 4.33 / 5 |
 
----
+Total order value is not necessarily collected cash; the schema also contains a separate Payments table.
 
-## ❓ Problem Statement
+## One important reporting validation: service and feedback
 
-Tesla operates in a **fast-paced, tech-driven automotive industry** where efficiency and customer experience are key to maintaining a competitive edge.
+The seed data contains exactly one service record and one feedback record for each of the 15 VehicleIDs. Every vehicle therefore has the same service frequency. The sample does not establish a relationship between visit frequency and satisfaction, or a causal driver of dissatisfaction.
 
-**Key challenges include:**
+The original exploratory join can also create a many-to-many fan-out when a vehicle has multiple service records and multiple feedback records. For example, two service records joined directly to three feedback records create six joined rows. Counting service IDs in that result would overstate the service count.
 
-- Uncovering top-performing models and peak sales periods  
-- Understanding customer satisfaction trends  
-- Optimizing inventory to avoid overstocking or stockouts  
-- Reducing service-related customer dissatisfaction  
+A safer example is to aggregate each fact separately at VehicleID grain before the join:
 
-Without insight-driven solutions, Tesla risks **operational inefficiencies** and **missed business opportunities**.
+```sql
+WITH ServiceByVehicle AS (
+    SELECT VehicleID, COUNT(*) AS ServiceCount,
+           SUM(Cost) AS ServiceCost
+    FROM ServiceRecords
+    GROUP BY VehicleID
+),
+FeedbackByVehicle AS (
+    SELECT VehicleID, COUNT(Rating) AS RatingCount,
+           AVG(CAST(Rating AS decimal(10,2))) AS AvgRating
+    FROM CustomerFeedback
+    GROUP BY VehicleID
+)
+SELECT v.VehicleID, v.Model,
+       COALESCE(s.ServiceCount, 0) AS ServiceCount,
+       s.ServiceCost,
+       COALESCE(f.RatingCount, 0) AS RatingCount,
+       f.AvgRating
+FROM Vehicles v
+LEFT JOIN ServiceByVehicle s ON s.VehicleID = v.VehicleID
+LEFT JOIN FeedbackByVehicle f ON f.VehicleID = v.VehicleID;
+```
 
----
+This approach reports each vehicle once and preserves missing feedback as NULL rather than converting it to a poor rating. It demonstrates a corrected aggregation pattern; the original SQL file has been preserved.
 
-## ✅ Business Problems Solved
+## Reproduction and limitations
 
-### 🔥 Sales Performance
-- Identified the top-selling vehicle models and their revenue contribution  
-- Discovered seasonal patterns in sales for improved demand forecasting  
+- Review the original script before running selected blocks in a fresh practice database; comment out decorative separator lines and do not overwrite an existing database.
+- The sample inserts 15 orders with a default OrderDate of GETDATE(), not historical dated observations. The seed data cannot establish a seasonal sales trend or a calendar-quarter peak.
+- Promotion windows can overlap. A date-range join alone can duplicate orders, and an inner join on promotion dates cannot capture the non-promotional control group. Establish an attribution rule and count each order once before comparison.
+- The seed contains a small, illustrative inventory snapshot, not a history of stockouts or a causal link to sales.
+- The original script includes exploratory queries and is not a one-click deployed production pipeline. The repository provides SQL and the PDF presentation rather than a separate interactive Power BI file.
 
-### 🧠 Customer Feedback
-- Measured average customer ratings per vehicle model  
-- Extracted themes from written feedback (e.g., service delays, battery issues)  
-- Tracked feedback participation rates to assess engagement  
+The practical takeaway is to design business metrics at their correct source grain, reconcile counts and amounts, and distinguish a descriptive dashboard from a validated operational conclusion.
 
-### 📦 Inventory Management
-- Assessed inventory levels per vehicle model across locations  
-- Analyzed how inventory levels affected sales performance  
-
-### 🛠️ Service Records
-- Highlighted frequently reported service issues  
-- Identified models with higher maintenance frequency  
-- Linked frequent service visits to lower customer satisfaction  
-
----
-
-## 📈 Key Insights & Recommendations
-
-### 🔥 Sales Trends
-- **Insight:** Model X had the highest sales volume over the past year  
-  **Recommendation:** Increase production and marketing investment for Model X to maximize profitability
-
-- **Insight:** Peak sales occurred in Q2 and Q4  
-  **Recommendation:** Launch promotional campaigns and scale inventory during these quarters
-
-### 🧠 Customer Feedback
-- **Insight:** Models with higher service frequency received lower customer ratings  
-  **Recommendation:** Reassess design and durability of low-rated models and provide targeted support
-
-- **Insight:** Common themes included service delays and limited charging stations  
-  **Recommendation:** Expand fast-charging infrastructure and streamline service workflows
-
-### 📦 Inventory Optimization
-- **Insight:** High-demand models experienced frequent stockouts  
-  **Recommendation:** Use historical sales data to align production with demand forecasts
-
-- **Insight:** Inventory levels varied inefficiently across locations  
-  **Recommendation:** Implement a regional, demand-based stocking strategy
-
-### 🛠️ Service Operations
-- **Insight:** Battery issues and software bugs were the most frequent complaints  
-  **Recommendation:** Implement predictive maintenance alerts and enhance OTA (over-the-air) update capabilities
-
-- **Insight:** Models with frequent service needs contributed to customer churn  
-  **Recommendation:** Launch product quality audits for high-maintenance models to identify root causes
-
----
-
-## 🛠️ Tools & Technologies Used
-
-| Tool        | Purpose                                      |
-|-------------|----------------------------------------------|
-| SQL Server  | Writing and executing advanced SQL queries   |
-| T-SQL       | Filtering, grouping, aggregations, time logic|
-| Excel       | Initial data inspection and validation       |
-| Power BI    | Visual storytelling through dashboards       |
-| PowerPoint  | Business report presentation                 |
-
----
-
-## 🧩 Challenges Faced
-
-- **Complex Joins:** Managed multi-table relationships across different domains  
-- **Inconsistent Feedback:** Manually cleaned and categorized customer comments  
-- **Service Description Standardization:** Mapped service data into consistent categories  
-- **Missing Data:** Used outer joins and conditional filters to preserve data integrity  
-
----
-
-## 📌 Conclusion
-
-This project demonstrates how **SQL and business logic** can transform raw operational data into **real-world insights that drive business value**.
-
-By analyzing Tesla’s sales, inventory, customer sentiment, and service operations, I uncovered **patterns, bottlenecks, and opportunities** that support strategic decisions and improve operational efficiency.
-
----
-
-## 🚀 Highlights
-
-- End-to-end business analysis from raw data to insights  
-- Realistic, multi-domain use case  
-- Actionable recommendations for business improvement  
-- Suitable for roles in data analysis, business intelligence, and operations analytics
+**Khurram Naveed** · [LinkedIn](https://www.linkedin.com/in/khurram-naveed-0083851aa/) · [Portfolio](https://khurraminsights.github.io/Portfolio-/)
